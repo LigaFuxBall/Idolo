@@ -530,6 +530,10 @@ async function loadActiveCareer(){
     career = null;
   } else {
     career = parsed;
+    // Reparación: partida guardada en minijuego con datos de playoff incompletos (guardado viejo o cortado)
+    if(career && career.phase==='minigame' && (!career._playoff || !Array.isArray(career._playoff.stageNames) || !Array.isArray(career._playoff.opponents))){
+      career._playoff = null; career._minigame = null; career.phase = 'idle';
+    }
   }
 }
 async function saveActiveCareer(){ if(career) localSet('active-career', JSON.stringify(career)); }
@@ -1759,7 +1763,7 @@ function rebuildMinigameHistoryRows(){
 }
 function updateStageHeader(){
   const p = career._playoff;
-  if(!p) return;
+  if(!p || !Array.isArray(p.stageNames) || !Array.isArray(p.opponents)) return;
   const stagesSlot = document.getElementById('mgStagesSlot');
   const oppSlot = document.getElementById('mgOpponentSlot');
   if(stagesSlot){
