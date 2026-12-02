@@ -517,6 +517,34 @@ input[type=text],select{border-radius:0;background:#0b0f12;border:1px solid var(
 .stat-box .l,.attr-box .l,.value-box .l,.sum-stats small{font-size:10px;opacity:.75}
 .card{margin-bottom:10px}.card h2{font-size:24px}
 .card .muted{font-size:12.5px}
+
+/* ===== 8ª pasada: pulido ===== */
+button,.btn{text-decoration:none!important}
+.dossier{border:1px solid var(--edge);border-radius:0!important;clip-path:var(--cut);background:var(--panel)}
+.btn:hover:not(:disabled):not(.gold),.dossier-footer button:hover:not(:disabled):not(.pedir):not(.ret){color:#fff!important}
+.btn.gold:hover:not(:disabled),nav.tabs button.active:hover,.pri:hover{background:#5dff92!important;color:#04140a!important}
+.dossier-footer .pedir:hover{background:rgba(255,165,31,.12)!important;color:var(--yellow)!important}.dossier-footer .ret:hover{background:rgba(255,77,94,.12)!important;color:#ff7a86!important}
+.btn-row .btn.gold:only-child{width:100%;padding:15px;font-size:20px}
+.dossier-rating{text-shadow:0 0 14px rgba(255,255,255,.35)}
+.mg-vs.final .mid{background:var(--yellow);box-shadow:0 0 22px rgba(255,165,31,.7);animation:pulse 1.4s infinite}
+.mg-vs.final{filter:drop-shadow(0 0 10px rgba(255,165,31,.35))}
+
+/* ===== 9ª pasada: transiciones suaves ===== */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+html{scroll-behavior:smooth}
+.phase-in,#app>.card,.dossier.phase-in{animation:smoothIn .55s var(--ease) both}
+#app>.card:nth-child(2){animation-delay:.08s}#app>.card:nth-child(3){animation-delay:.16s}#app>.card:nth-child(4){animation-delay:.24s}
+@keyframes smoothIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+button,.btn,nav.tabs button{transition:background .3s var(--ease),color .3s var(--ease),transform .3s var(--ease),box-shadow .35s var(--ease),border-color .3s var(--ease),opacity .3s}
+.upgrade-card,.event-option,.market-card,.c4-cell,.stat-box,.attr-box,.value-box{transition:transform .35s var(--ease),background .3s var(--ease),border-color .3s var(--ease),box-shadow .35s var(--ease),opacity .3s}
+.idol-fill,.mk-progress-fill{transition:width .9s var(--ease)!important}
+.mg-stages .seg{transition:background .5s var(--ease),box-shadow .5s var(--ease)}
+.flash-up,.flash-down{animation:flashpop .6s var(--ease);transition:color .4s var(--ease)}
+@keyframes flashpop{40%{transform:scale(1.18)}}
+.toast,#toast{transition:opacity .4s var(--ease),transform .4s var(--ease)!important}
+.official{transition:opacity .35s var(--ease)}.official.out{opacity:0}.official.out .ofc{transform:scale(.94);transition:transform .35s var(--ease)}
+.ofc{animation:pop2 .55s var(--ease)}
+.mg-vs{animation:smoothIn .5s var(--ease) both}
 </style>
 </head>
 <body>
@@ -1193,6 +1221,24 @@ function buildEvent(){
   const otherTeams = league.teams.filter(t=>t.id!==career.teamId);
   const rivalTeam = otherTeams.length ? choice(otherTeams) : team;
   const pool = [];
+  const bump=n=>{const k=choice(STAT_KEYS);career.stats[k]=Math.min(99,career.stats[k]+n);updateRating();return statLabels()[k]};
+  const cl=(k,d)=>{career[k]=clamp(career[k]+d,0,100)};
+  pool.push({title:'El DT te prueba en otro puesto',desc:'En la práctica el técnico te mueve de lugar para ver cómo respondés.',options:[
+   {label:'Aceptar el desafío',preview:'Puede salir bien o mal.',apply:()=>{if(Math.random()<.6){return 'Te adaptaste rápido: +2 '+bump(2)+'.'}cl('form',-5);return 'No te sentiste cómodo y el técnico lo notó.'}},
+   {label:'Quedarte en tu puesto',preview:'Seguro y sin sorpresas.',apply:()=>{cl('form',2);return 'Seguiste donde mejor rendís.'}}]});
+  pool.push({title:'Entrevista picante',desc:'Un periodista te pregunta por tu rival en vivo.',options:[
+   {label:'Tirar un palito',preview:'La hinchada se prende, pero te pueden criticar.',apply:()=>{if(Math.random()<.6){cl('fanLove',6);return 'La frase se hizo viral y la hinchada la ama.'}cl('fanLove',-7);return 'Te cayeron críticas por la frase.'}},
+   {label:'Elogiar al rival',preview:'Quedás como un señor.',apply:()=>{cl('fanLove',3);cl('form',2);return 'Todos destacaron tu humildad.'}}]});
+  pool.push({title:'Molestia en la semana',desc:'Sentís una molestia a pocos días del partido.',options:[
+   {label:'Jugar igual',preview:'Si sale mal, te cuesta caro.',apply:()=>{if(Math.random()<.55){cl('form',10);cl('fanLove',4);return 'Aguantaste y jugaste un partidazo.'}cl('form',-12);return 'La molestia se hizo sentir y rendiste mal.'}},
+   {label:'Descansar',preview:'Te cuidás y llegás mejor.',apply:()=>{cl('form',-2);return 'Descansaste y recuperaste: +1 '+bump(1)+'.'}}]});
+  pool.push({title:'Un pibe de la cantera te pide consejos',desc:'Un juvenil te frena en el vestuario.',options:[
+   {label:'Ayudarlo',preview:'Te ganás el cariño del club.',apply:()=>{cl('fanLove',5);return 'Le diste consejos y todos lo valoraron: +1 '+bump(1)+'.'}},
+   {label:'Enfocarte en lo tuyo',preview:'Más foco para el próximo partido.',apply:()=>{cl('form',4);return 'Te concentraste solo en tu juego.'}}]});
+  pool.push({title:'Torneo relámpago de verano',desc:'El club juega un cuadrangular amistoso en pretemporada.',options:[
+   {label:'Jugarlo a fondo',preview:'Ritmo de competencia, riesgo de cansancio.',apply:()=>{if(Math.random()<.65){cl('form',7);return 'Sumaste rodaje: +1 '+bump(1)+'.'}cl('form',-4);return 'Llegaste cansado a la temporada.'}},
+   {label:'Cuidarte',preview:'Llegás fresco.',apply:()=>{cl('form',3);return 'Hiciste una pretemporada tranquila.'}}]});
+
 
   pool.push({
     title:'Estadio lleno para el clásico',
@@ -1899,7 +1945,7 @@ function updateStageHeader(){
   if(oppSlot){
     const opp = findTeam(p.opponents[p.stageIndex]);
     const me = findTeam(career.teamId);
-    oppSlot.innerHTML = `<div class="mg-vs"><div class="side me">${badgeHtml(me,'mini-badge')}<b>${me?me.name:''}</b></div><div class="mid">${p.wins||0}/${p.stageNames.length}</div><div class="side opp">${badgeHtml(opp,'mini-badge')}<b>${opp?opp.name:''}</b></div></div><div class="mg-stage-name">${p.stageNames[p.stageIndex]}</div>`;
+    oppSlot.innerHTML = `<div class="mg-vs${p.mode==='knockout'&&p.stageIndex===p.stageNames.length-1?' final':''}"><div class="side me">${badgeHtml(me,'mini-badge')}<b>${me?me.name:''}</b></div><div class="mid">${p.mode==='knockout'&&p.stageIndex===p.stageNames.length-1?'FINAL':(p.wins||0)+'/'+p.stageNames.length}</div><div class="side opp">${badgeHtml(opp,'mini-badge')}<b>${opp?opp.name:''}</b></div></div><div class="mg-stage-name">${p.stageNames[p.stageIndex]}</div>`;
   }
 }
 async function startPlayoffMatch(){
@@ -2613,7 +2659,7 @@ let lastDossierHtml = null;
 let lastStatsSnapshot = null;
 
 function confetti(n){const c=['#22ff6a','#ffa51f','#ff4d5e','#b39dff','#fff'];for(let i=0;i<(n||46);i++){const d=document.createElement('i');d.className='cf';d.style.cssText='left:'+Math.random()*100+'vw;background:'+c[i%5]+';animation-delay:'+Math.random()*.6+'s;animation-duration:'+(1.8+Math.random()*1.6)+'s;transform:rotate('+Math.random()*360+'deg)';document.body.appendChild(d);setTimeout(()=>d.remove(),4200)}}
-function showOfficial(team,txt){if(!team)return;const o=document.createElement('div');o.className='official';o.innerHTML='<div class="ofc"><div class="ofh">'+badgeHtml(team,'mini-badge')+'<b>'+team.name+'</b><em>'+(league&&league.name||'')+'</em></div><div class="ofb">'+badgeHtml(team,'dossier-badge')+'<h3>¡ES OFICIAL!</h3><p>'+txt+' <b>'+team.name+'</b></p><div class="sig">'+(career&&career.name||'')+'</div></div></div>';o.onclick=()=>o.remove();document.body.appendChild(o);confetti(60);setTimeout(()=>o.remove(),2800)}
+function showOfficial(team,txt){if(!team)return;const o=document.createElement('div');o.className='official';o.innerHTML='<div class="ofc"><div class="ofh">'+badgeHtml(team,'mini-badge')+'<b>'+team.name+'</b><em>'+(league&&league.name||'')+'</em></div><div class="ofb">'+badgeHtml(team,'dossier-badge')+'<h3>¡ES OFICIAL!</h3><p>'+txt+' <b>'+team.name+'</b></p><div class="sig">'+(career&&career.name||'')+'</div></div></div>';const cl=()=>{o.classList.add('out');setTimeout(()=>o.remove(),350)};o.onclick=cl;document.body.appendChild(o);confetti(60);setTimeout(cl,2800)}
 (function(){let last=null;new MutationObserver(()=>{const h=document.querySelector('.season-headline');if(h&&h!==last){last=h;confetti(40)}else if(!h)last=null}).observe(document.body,{childList:true,subtree:true})})();
 function popStat(t,up){const d=document.createElement('div');d.className='pstat'+(up?'':' dn');d.textContent=t;d.style.top=(innerHeight*0.38+Math.random()*30)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1500)}
 function flashStatChanges(){
