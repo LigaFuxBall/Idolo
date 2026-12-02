@@ -1562,6 +1562,7 @@ function buildEvent(){
 }
 
 function renderEvent(){
+  if(!pendingEvent) pendingEvent = buildEvent(); // recarga en medio de un evento: se vuelve a generar
   const ev = pendingEvent;
   return `
     <div class="card phase-in">
