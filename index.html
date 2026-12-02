@@ -496,6 +496,27 @@ input[type=text],select{border-radius:0;background:#0b0f12;border:1px solid var(
 .season-feed-item{border-left:3px solid #596068;background:rgba(255,255,255,.03)}.season-feed-item.pos{border-left-color:var(--yellow)}.season-feed-item.neg{border-left-color:#ff5a5f}
 .dossier-footer{display:flex!important;gap:8px}.dossier-footer button{flex:1}.dossier-footer .pedir{color:var(--yellow)!important;border-color:rgba(255,165,31,.5)!important}
 @media(max-width:480px){.sum-stats b{font-size:22px}.sum-stats{grid-template-columns:repeat(3,1fr)}}
+
+/* ===== 6ª pasada: ficha ordenada, salir del partido ===== */
+.dossier-idolatria{margin:10px 12px;padding:10px 14px;border-left:3px solid var(--blue);background:rgba(255,255,255,.035)}
+.idolatria-caption{display:flex;justify-content:space-between;font:italic 800 19px 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;margin-bottom:6px}
+.idol-track{background:repeating-linear-gradient(90deg,#1d242b 0 33.3%,#0b0f12 33.3% calc(33.3% + 2px))!important}
+.dossier-extra-row{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:8px}
+.value-box .n.glory,.value-box:nth-child(3) .n{color:var(--ac)}
+.dossier-footer .ret{color:#ff7a86!important;border-color:rgba(255,77,94,.45)!important}.dossier-footer button:disabled{opacity:.35}
+.mg-exit{display:block;margin:14px auto 6px;color:#ff7a86;border-color:rgba(255,77,94,.5)}
+@media(max-width:480px){.dossier-footer{flex-wrap:wrap}.dossier-footer button{flex:1 1 40%}}
+
+/* ===== 7ª pasada: interfaz más limpia ===== */
+.dossier-league,.event-eyebrow,.upgrade-rarity,.upgrade-desc,.mk-league,.mk-note,.mg-stage-labels,.season-sub,.season-eyebrow span:last-child,.mg-stage-name{display:none!important}
+.season-feed-item:nth-child(n+4){display:none}
+.season-feed-item .ic{display:none}.upgrade-grid .upgrade-card{min-height:72px;padding-top:10px!important;padding-bottom:10px!important}
+.mk-progress-track{display:none!important}.market-card{gap:4px}
+.event-option .preview{opacity:.7;font-size:12px}
+.dossier-footer{margin-top:10px}.dossier-footer button{font-size:14px;padding:9px 6px}
+.stat-box .l,.attr-box .l,.value-box .l,.sum-stats small{font-size:10px;opacity:.75}
+.card{margin-bottom:10px}.card h2{font-size:24px}
+.card .muted{font-size:12.5px}
 </style>
 </head>
 <body>
@@ -1836,6 +1857,19 @@ function renderMinigame(){
       </div>
     </div>`;
 }
+async function exitCareer(){
+  if(!confirm('¿Salir de la carrera? Se borra tu progreso y no entra al ranking.')) return;
+  pendingEvent = null;
+  await clearActiveCareer();
+  career = null;
+  render();
+}
+async function abandonMinigame(){
+  if(!career || !career._playoff) return;
+  if(!confirm('¿Salir del partido? Se cuenta como derrota en esta etapa.')) return;
+  const m = career._minigame; if(m){ if(m.done) return; m.done = true; m.running = false; }
+  await appendHistoryRowAndAdvance(false);
+}
 async function recoverMinigame(){
   if(!career || !career._playoff){ toast('No hay ningún partido en curso'); return; }
   toast('Reintentando…');
@@ -1870,7 +1904,7 @@ function updateStageHeader(){
 }
 async function startPlayoffMatch(){
   if(!career._playoff){ return; }
-  const variant = career._playoff.variant || (career._playoff.variant = choice(['penales','cuatro','simon','zonaverde']));
+  let variant = career._playoff.variant; if(!variant || variant==='penales') variant = career._playoff.variant = choice(['cuatro','simon','zonaverde']);
   if(variant==='penales'){
     const dist = {};
     let remaining = 1;
@@ -2395,28 +2429,28 @@ function renderActiveCareerCard(){
       </div>
       <div class="dossier-crest"><div class="dt"><b>${team?team.name:'Sin club'}</b><span>${league.name}</span></div><div class="cb">
         ${badgeHtml(team, 'dossier-badge')}
-        <button class="dossier-retire" ${canRetire?'':'disabled'} onclick="${canRetire? 'confirmRetireFromDossier()':''}" title="Retirarme">🚪</button>
-      </div></div>
-    </div>
-    <div class="dossier-stats-row">
-      <div class="stat-box"><div class="n" id="stat-goals">${career.careerGoals}</div><div class="l">Goles</div></div>
-      <div class="stat-box"><div class="n" id="stat-assists">${career.careerAssists}</div><div class="l">Asistencias</div></div>
-      <div class="stat-box"><div class="n" id="stat-apps">${career.careerApps}</div><div class="l">Partidos</div></div>
-      <div class="stat-box"><div class="n" id="stat-titulos">${career.trophies.ligas+career.trophies.copas+career.trophies.internacionales}</div><div class="l">Títulos</div></div>
-    </div>
-    <div class="dossier-attrs-row">
-      ${STAT_KEYS.map(k=>`<div class="attr-box ${k===topStat?'top':''}"><div class="n" id="stat-${k}">${career.stats[k]}</div><div class="l">${labels[k]}</div></div>`).join('')}
-    </div>
-    <div class="dossier-extra-row">
-      <div class="value-box"><div class="n money">${marketValue()}</div><div class="l">Valor</div></div>
-      <div class="value-box"><div class="n rival">${career.careerGoals+career.careerAssists}-${career.rival.goals+career.rival.assists}</div><div class="l">vs ${career.rival.name}</div></div>
+              </div></div>
     </div>
     <div class="dossier-idolatria">
-      <div class="idolatria-caption"><span>${idolatriaTier(career.fanLove)}</span><b>${career.fanLove}/100</b></div>
-      <div class="idol-track"><div class="idol-fill" style="width:${career.fanLove}%"></div></div>
-    </div>
-        <div class="dossier-footer">${career.phase==='idle'?`<button class="pedir" onclick="openTransferMarket()">💼 PEDIR CLUB</button>`:''}<button onclick="toggleLog()">${career._showLog? 'OCULTAR BITÁCORA' : 'VER CARRERA'}</button></div>
-  </div>`;
+<div class="idolatria-caption"><span>${idolatriaTier(career.fanLove)}</span><b>${career.fanLove}/100</b></div>
+<div class="idol-track"><div class="idol-fill" style="width:${career.fanLove}%"></div></div>
+</div>
+<div class="dossier-stats-row">
+<div class="stat-box"><div class="n" id="stat-apps">${career.careerApps}</div><div class="l">Partidos</div></div>
+<div class="stat-box"><div class="n" id="stat-goals">${career.careerGoals}</div><div class="l">Goles</div></div>
+<div class="stat-box"><div class="n" id="stat-assists">${career.careerAssists}</div><div class="l">Asistencias</div></div>
+<div class="stat-box"><div class="n" id="stat-titulos">${career.trophies.ligas+career.trophies.copas+career.trophies.internacionales}</div><div class="l">Títulos</div></div>
+</div>
+<div class="dossier-attrs-row">
+${STAT_KEYS.map(k=>`<div class="attr-box ${k===topStat?'top':''}"><div class="n" id="stat-${k}">${career.stats[k]}</div><div class="l">${labels[k]}</div></div>`).join('')}
+</div>
+<div class="dossier-extra-row">
+<div class="value-box"><div class="n money">${marketValue()}</div><div class="l">Valor</div></div>
+<div class="value-box"><div class="n rival">${career.careerGoals+career.careerAssists}-${career.rival.goals+career.rival.assists}</div><div class="l">vs ${career.rival.name}</div></div>
+<div class="value-box"><div class="n glory">${(()=>{try{return Number(computeScore()).toLocaleString('es-AR')}catch(e){return '—'}})()}</div><div class="l">Gloria</div></div>
+</div>
+<div class="dossier-footer">${career.phase==='idle'?`<button class="pedir" onclick="openTransferMarket()">PEDIR CLUB</button>`:''}<button onclick="toggleLog()">${career._showLog? 'OCULTAR BITÁCORA' : 'VER CARRERA'}</button>${canRetire?`<button class="ret" onclick="confirmRetireFromDossier()">RETIRARME</button>`:''}<button class="ret" onclick="exitCareer()">SALIR</button></div>
+</div>`;
 }
 function toggleLog(){ career._showLog = !career._showLog; render(); }
 function renderLogCard(){
